@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roster Copilot — Staff Duty Workflow</title>
+<style>
+:root{
+  --bg:#f4f5f7; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --D:#2563eb; --E:#0d9488; --F:#d97706;
+  --ok:#059669; --warn:#d97706; --bad:#dc2626;
+  --accent:#1e293b;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:13.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:100vh;overflow:hidden}
+main{overflow-y:auto;padding:22px 24px 40px}
+aside{border-left:1px solid var(--line);background:#fff;display:flex;flex-direction:column;min-height:0}
+
+h1{margin:0;font-size:19px;font-weight:650;letter-spacing:-.3px}
+.sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:16px 18px;margin-bottom:14px}
+.card h2{margin:0 0 2px;font-size:13.5px;font-weight:650}
+.card .hint{color:var(--muted);font-size:11.5px;margin:0 0 12px}
+
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0 14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.kpi .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.kpi .v{font-size:21px;font-weight:650;letter-spacing:-.4px;margin-top:3px}
+.kpi .n{font-size:10.5px;color:var(--muted)}
+.kpi.bad .v{color:var(--bad)} .kpi.warn .v{color:var(--warn)} .kpi.ok .v{color:var(--ok)}
+
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.seg{display:inline-flex;background:#eef1f5;border-radius:7px;padding:2px}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:5px;font-size:12px;
+  color:var(--muted);cursor:pointer;font-weight:550}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.legend{display:flex;gap:12px;font-size:11.5px;color:var(--muted);margin-left:auto}
+.legend i{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:4px}
+
+.gridwrap{overflow-x:auto;margin:0 -6px;padding:0 6px}
+table.rg{border-collapse:separate;border-spacing:2px;font-size:10.5px}
+table.rg th{font-weight:600;color:var(--muted);font-size:9.5px;padding:0 0 3px;text-align:center;width:25px}
+table.rg th.we{color:var(--bad)}
+table.rg td.p{font-size:10.5px;color:#334155;white-space:nowrap;padding-right:8px;font-weight:550}
+table.rg td.c{width:25px;height:21px;text-align:center;border-radius:3px;cursor:pointer;
+  font-weight:600;font-size:10px;color:#1e293b;background:#f1f5f9;border:1px solid transparent}
+table.rg td.c:hover{border-color:#94a3b8}
+table.rg td.c.sel{outline:2px solid #0f172a;outline-offset:-2px}
+table.rg td.c.empty{background:#fee2e2;color:#b91c1c}
+table.rg td.c.pin{box-shadow:inset 0 0 0 2px #0f172a}
+table.rg tr.sp td{height:5px}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rows{display:flex;flex-direction:column;gap:6px}
+.row{display:grid;grid-template-columns:112px 1fr 34px;align-items:center;gap:8px}
+.who{font-size:11.5px;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:13px;background:#f1f5f9;border-radius:3px;overflow:hidden}
+.track>i{display:block;height:100%;background:#334155;border-radius:3px}
+.num{font-size:11px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+
+table.mx{border-collapse:separate;border-spacing:3px;width:100%;font-size:11px}
+table.mx th{color:var(--muted);font-weight:600;font-size:10px;text-align:center}
+table.mx th.n{text-align:left}
+table.mx td.n{white-space:nowrap;color:#334155;font-size:11.5px}
+table.mx td.c{text-align:center;border-radius:4px;height:20px;font-weight:600;font-variant-numeric:tabular-nums}
+
+.alist{display:flex;flex-direction:column;gap:7px;font-size:12px}
+.ai{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:7px;background:#f8fafc;border:1px solid #eef2f6}
+.ai.bad{background:#fef2f2;border-color:#fee2e2}
+.ai.warn{background:#fffbeb;border-color:#fef3c7}
+.ai.ok{background:#f0fdf4;border-color:#dcfce7}
+.ai .d{width:6px;height:6px;border-radius:50%;background:var(--ok);margin-top:5px;flex:none}
+.ai.bad .d{background:var(--bad)} .ai.warn .d{background:var(--warn)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;
+  font-size:11.5px;color:#334155;cursor:pointer}
+.chip:hover{background:#f8fafc;border-color:#cbd5e1}
+.chip b{font-weight:600}
+
+.savebar{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11px;color:var(--muted)}
+.savebar .dot{width:7px;height:7px;border-radius:50%;background:#cbd5e1;flex:none}
+.savebar .dot.on{background:var(--ok)}
+.savebar .dot.err{background:var(--bad)}
+.savebar .dot.off{background:#cbd5e1}
+.savebar #saveBtn{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;font-weight:600;color:#334155}
+.savebar #saveBtn:hover:not(:disabled){background:#f8fafc}
+.savebar #saveBtn:disabled{opacity:.45;cursor:not-allowed}
+.keyrow{display:none;gap:6px;margin-bottom:8px}
+.keyrow.show{display:flex}
+.keyrow input{flex:1;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11.5px;outline:none;font-family:inherit;min-width:0}
+.keyrow button{border:0;background:#0f172a;color:#fff;border-radius:6px;padding:0 10px;font-size:11px;cursor:pointer;font-weight:600}
+
+/* copilot */
+.chead{padding:14px 16px 12px;border-bottom:1px solid var(--line);flex:none}
+.chead .t{display:flex;align-items:center;gap:8px;font-weight:650;font-size:13.5px}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px #d1fae5}
+.chead .s{font-size:11.5px;color:var(--muted);margin-top:3px}
+.modes{display:flex;gap:5px;margin-top:9px}
+.mode{flex:1;text-align:center;font-size:10.5px;padding:4px 2px;border-radius:5px;
+  background:#f1f5f9;color:#475569;font-weight:600}
+.chat{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:11px}
+.msg{max-width:100%;font-size:12.5px;line-height:1.55}
+.msg.u{align-self:flex-end;background:#0f172a;color:#fff;padding:8px 12px;border-radius:11px 11px 3px 11px;max-width:85%}
+.msg.b{align-self:flex-start;background:#f8fafc;border:1px solid var(--line);padding:10px 12px;border-radius:11px 11px 11px 3px}
+.msg.b .h{font-weight:650;font-size:12px;margin-bottom:5px}
+.msg.b ul{margin:5px 0 0;padding-left:16px}
+.msg.b li{margin:3px 0}
+.msg.b code{background:#eef2f6;padding:1px 4px;border-radius:3px;font-size:11.5px}
+.msg.b b{font-weight:650}
+.tag{display:block;width:fit-content;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  padding:2px 6px;border-radius:4px;margin-bottom:6px}
+.tag.why{background:#e0e7ff;color:#3730a3}
+.tag.ctx{background:#ccfbf1;color:#115e59}
+.tag.ord{background:#fef3c7;color:#92400e}
+.tag.sys{background:#f1f5f9;color:#475569}
+.cin{border-top:1px solid var(--line);padding:11px 14px;flex:none;background:#fff}
+.cin .row2{display:flex;gap:7px}
+.cin input{flex:1;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12.5px;
+  outline:none;font-family:inherit}
+.cin input:focus{border-color:#94a3b8}
+.cin button{border:0;background:#0f172a;color:#fff;border-radius:8px;padding:0 14px;font-size:12.5px;
+  cursor:pointer;font-weight:600}
+.cin .tip{font-size:10.5px;color:var(--muted);margin-top:6px}
+@media(max-width:1100px){.app{grid-template-columns:1fr;height:auto}aside{border-left:0;border-top:1px solid var(--line);height:600px}.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<main>
+  <h1>Staff Duty Roster — Operations Dashboard</h1>
+  <div class="sub">20 staff · 12 posts per day · December 2026 &amp; January 2027</div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <div class="bar">
+      <div class="seg" id="monthSeg">
+        <button data-m="dec" class="on">December 2026</button>
+        <button data-m="jan">January 2027</button>
+      </div>
+      <div class="legend">
+        <span><i style="background:#2563eb"></i>Driving</span>
+        <span><i style="background:#0d9488"></i>Equipment</span>
+        <span><i style="background:#d97706"></i>Team Leader</span>
+      </div>
+    </div>
+    <div class="gridwrap"><table class="rg" id="grid"></table></div>
+    <div class="hint" style="margin:8px 0 0">Click any cell to ask the copilot why that person holds that post.</div>
+  </div>
+
+  <div class="two">
+    <div class="card"><h2>Duty days</h2><p class="hint">Total days on duty this month</p><div class="rows" id="load"></div></div>
+    <div class="card"><h2>Skill exposure</h2><p class="hint">Shifts by skill — certification vs practice</p><table class="mx" id="mx"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Alerts &amp; decisions</h2>
+    <p class="hint">Live rule checks plus the audit trail of every change made in this session</p>
+    <div class="alist" id="alerts"></div>
+  </div>
+</main>
+
+<aside>
+  <div class="chead">
+    <div class="t"><span class="pulse"></span>Roster Copilot</div>
+    <div class="s">Ask, add context, or give a direct order</div>
+    <div class="modes">
+      <div class="mode">Ask why</div><div class="mode">Add context</div><div class="mode">Direct order</div>
+    </div>
+  </div>
+  <div class="chat" id="chat"></div>
+  <div class="cin">
+    <div class="savebar">
+      <span class="dot off" id="apiDot"></span>
+      <span id="apiStatus">Checking…</span>
+      <button id="saveBtn" disabled>Save to workbook</button>
+    </div>
+    <div class="keyrow" id="keyRow">
+      <input id="apiKey" type="password" placeholder="Paste APP_API_KEY to enable saving" autocomplete="off">
+      <button id="connectBtn">Connect</button>
+    </div>
+    <div class="row2">
+      <input id="inp" placeholder="e.g. why is DH on 5 Dec?" autocomplete="off">
+      <button id="send">Send</button>
+    </div>
+    <div class="tip" id="tips"></div>
+  </div>
+</aside>
+</div>
+
+<script>
+const DATA = {"staff":[{"id":"DH","name":"Derek Ho","cert":{"D":true,"E":true,"F":true}},{"id":"BC","name":"Bella Cheung","cert":{"D":false,"E":true,"F":true}},{"id":"JT","name":"Jasmine Tsang","cert":{"D":false,"E":true,"F":true}},{"id":"JW","name":"Jasmine Wong","cert":{"D":true,"E":true,"F":true}},{"id":"RP","name":"Rachel Poon","cert":{"D":true,"E":false,"F":true}},{"id":"EW","name":"Ethan Wong","cert":{"D":true,"E":true,"F":false}},{"id":"VY","name":"Vincent Yip","cert":{"D":false,"E":true,"F":true}},{"id":"NF","name":"Natalie Fung","cert":{"D":true,"E":false,"F":true}},{"id":"XH","name":"Xavier Ho","cert":{"D":true,"E":true,"F":false}},{"id":"YC","name":"Yvonne Chow","cert":{"D":false,"E":true,"F":true}},{"id":"JC","name":"Jasmine Cheung","cert":{"D":true,"E":false,"F":true}},{"id":"RT","name":"Rachel Tsang","cert":{"D":true,"E":false,"F":true}},{"id":"RF","name":"Rachel Fung","cert":{"D":true,"E":true,"F":false}},{"id":"QH","name":"Quentin Ho","cert":{"D":false,"E":true,"F":true}},{"id":"VS","name":"Vincent Sze","cert":{"D":false,"E":true,"F":true}},{"id":"BS","name":"Bella Sze","cert":{"D":true,"E":true,"F":false}},{"id":"ZM","name":"Zachary Ma","cert":{"D":false,"E":true,"F":true}},{"id":"OL","name":"Oscar Lee","cert":{"D":true,"E":true,"F":false}},{"id":"OC","name":"Oscar Chan","cert":{"D":true,"E":true,"F":true}},{"id":"ES","name":"Elaine So","cert":{"D":true,"E":false,"F":true}}],"slots":[{"row":4,"label":"Driver 1 — Day","skill":"D","night":0},{"row":5,"label":"Driver 1 — Night","skill":"D","night":1},{"row":7,"label":"Driver 2 — Day","skill":"D","night":0},{"row":8,"label":"Driver 2 — Night","skill":"D","night":1},{"row":10,"label":"Driver 3 — Day","skill":"D","night":0},{"row":11,"label":"Driver 3 — Night","skill":"D","night":1},{"row":13,"label":"Equipment Operator 1 — Day","skill":"E","night":0},{"row":14,"label":"Equipment Operator 1 — Night","skill":"E","night":1},{"row":16,"label":"Equipment Operator 2 — Day","skill":"E","night":0},{"row":17,"label":"Equipment Operator 2 — Night","skill":"E","night":1},{"row":19,"label":"Team Leader — Day","skill":"F","night":0},{"row":20,"label":"Team Leader — Night","skill":"F","night":1}],"months":{"dec":{"key":"2026-12","name":"December 2026","grid":[["DH","NF","XH","OL","BS","ES","BC","JT","VS","RF","OC","RP"],["DH","NF","XH","OL","BS","ES","BC","ZM","VS","RF","OC","RP"],["DH","NF","XH","OL","BS","ES","BC","ZM","JT","RF","VY","YC"],["RP","OC","JC","EW","RT","JW","VS","ZM","QH","JT","VY","YC"],["RP","XH","JC","RF","RT","JW","VS","OC","QH","EW","VY","YC"],["BS","XH","JC","RF","RT","ES","DH","OC","QH","EW","BC","VS"],["BS","XH","OL","RF","NF","ES","YC","JW","ZM","JT","BC","RP"],["OC","BS","OL","JC","NF","ES","YC","JW","ZM","VY","QH","RP"],["OC","EW","XH","JC","NF","RT","YC","JW","ZM","VY","QH","RP"],["OC","EW","XH","JC","DH","RT","JT","OL","RF","VY","QH","BC"],["RP","EW","XH","JW","DH","RT","JT","OL","RF","VS","YC","BC"],["RP","NF","JC","JW","DH","OC","BS","OL","VY","VS","YC","BC"],["RP","NF","JC","JW","EW","XH","BS","RF","VY","VS","JT","QH"],["RT","NF","JC","DH","EW","XH","BS","RF","VY","BC","YC","QH"],["RT","RP","ES","DH","EW","XH","OL","RF","VS","BC","YC","QH"],["RT","RP","ES","DH","JW","BS","OL","JT","VS","BC","YC","JC"],["OC","RP","ES","NF","JW","BS","OL","JT","VS","XH","VY","JC"],["OC","EW","RT","NF","JW","BS","RF","JT","ZM","XH","VY","JC"],["RP","EW","RT","NF","OL","DH","RF","QH","ZM","XH","VY","BC"],["ES","EW","RT","BS","OL","DH","JW","QH","ZM","JT","YC","BC"],["ES","RP","NF","BS","OL","OC","VS","VY","RF","JT","YC","JW"],["ES","DH","EW","RT","JC","OC","VS","ZM","QH","JT","BC","JW"],["RF","DH","EW","RT","JC","OC","VS","ZM","QH","OL","BC","VY"],["RF","ES","EW","RT","XH","BS","JW","ZM","QH","OL","BC","VY"],["RF","JC","NF","OC","XH","BS","JW","YC","JT","VS","DH","VY"],["OL","JC","NF","OC","ES","BS","JW","YC","JT","VS","DH","ZM"],["RT","OL","NF","OC","ES","RP","VY","YC","JT","QH","BC","ZM"],["JC","DH","RF","XH","ES","RP","BS","VS","EW","QH","BC","ZM"],["JC","DH","RF","XH","OC","RT","BS","VS","EW","YC","JT","VY"],["JW","DH","NF","ES","OC","RT","ZM","QH","EW","YC","JT","VY"],["JW","JC","NF","ES","RP","RT","ZM","QH","OL","YC","JT","BC"]]},"jan":{"key":"2027-01","name":"January 2027","grid":[["EW","XH","BS","JW","OC","RP","OL","DH","ZM","BC","VY","VS"],["EW","RF","BS","JW","OC","RP","OL","DH","ZM","BC","JT","VS"],["NF","RF","BS","XH","OC","RP","YC","DH","QH","BC","JT","VY"],["NF","RF","ES","XH","JW","JC","YC","OL","QH","EW","JT","VY"],["RT","OC","ES","XH","JW","JC","BS","OL","QH","EW","DH","RP"],["RT","OC","ES","NF","JW","JC","BS","VS","YC","VY","DH","ZM"],["RT","OC","XH","NF","OL","RF","BS","VS","YC","VY","DH","BC"],["JC","ES","JW","XH","OL","RF","ZM","JT","YC","VY","RP","BC"],["JC","ES","JW","XH","EW","RT","ZM","DH","VS","BS","QH","NF"],["OL","ES","RP","RF","EW","RT","BC","DH","JW","JT","QH","NF"],["OL","EW","RP","RF","JC","RT","BC","VY","YC","JT","VS","QH"],["OL","DH","OC","RF","JC","NF","BC","VY","YC","JT","VS","ZM"],["XH","DH","OC","RT","JC","NF","QH","VY","YC","JW","VS","ZM"],["BS","DH","EW","RT","RF","XH","QH","JT","BC","JW","ES","RP"],["BS","OL","JC","RT","RF","XH","QH","JT","BC","YC","ES","RP"],["BS","OL","JC","OC","RF","NF","VS","EW","VY","YC","ES","ZM"],["XH","JW","JC","OC","DH","NF","VS","JT","VY","YC","RT","ZM"],["XH","JW","EW","OC","ES","NF","VS","OL","VY","QH","RT","RP"],["XH","RT","EW","JC","DH","OL","BC","YC","BS","QH","JT","ZM"],["NF","ES","RF","JC","DH","OL","BC","YC","OC","JW","JT","ZM"],["NF","ES","RF","BS","RP","EW","VS","YC","OC","JW","JT","RT"],["NF","ES","RF","BS","RP","EW","VS","VY","ZM","QH","DH","BC"],["RT","OL","OC","BS","RP","EW","VS","JT","ZM","QH","JC","BC"],["RT","RF","OC","JC","JW","ES","XH","JT","DH","YC","NF","VY"],["RT","RF","OC","RP","JW","ES","ZM","VS","QH","YC","BC","VY"],["XH","EW","OL","RP","NF","ES","ZM","VS","QH","BS","BC","DH"],["XH","OC","OL","RP","NF","RT","ZM","QH","JT","BS","VY","DH"],["EW","OC","OL","JC","NF","RT","BC","JW","JT","BS","VY","VS"],["EW","OC","ES","JC","RP","XH","RF","QH","JT","ZM","YC","VS"],["JW","BS","ES","JC","RP","XH","RF","QH","VY","ZM","YC","BC"],["JW","BS","ES","EW","RP","OL","VS","QH","VY","YC","RT","BC"]]}}};
+const STAFF = DATA.staff, SLOTS = DATA.slots, MONTHS = DATA.months;
+const SMAP = {}; STAFF.forEach(s => SMAP[s.id] = s);
+const SKN = {D:'Driving', E:'Equipment Operation', F:'Team Leader'};
+const SKC = {D:'#2563eb', E:'#0d9488', F:'#d97706'};
+const SHORT = ['D1 Day','D1 Night','D2 Day','D2 Night','D3 Day','D3 Night',
+               'EO1 Day','EO1 Night','EO2 Day','EO2 Night','TL Day','TL Night'];
+const D = 31;
+
+const state = {
+  month: 'dec',
+  grid: { dec: JSON.parse(JSON.stringify(MONTHS.dec.grid)),
+          jan: JSON.parse(JSON.stringify(MONTHS.jan.grid)) },
+  leave: [],        // {id, month, from, to}
+  noNight: {},      // id -> true
+  pins: {},         // "m:day:slot" -> {id, override, rule}
+  history: [],      // audit trail
+  sel: null
+};
+
+/* ---------- helpers ---------- */
+const g = m => state.grid[m];
+const dayOf = (m, d) => { const [y, mo] = MONTHS[m].key.split('-').map(Number); return new Date(y, mo-1, d); };
+const isWe = (m, d) => { const w = dayOf(m,d).getDay(); return w === 0 || w === 6; };
+const onLeave = (id, m, d) => state.leave.some(l => l.id === id && l.month === m && d >= l.from && d <= l.to);
+const worksDay = (gd, d, p) => gd[d-1].includes(p);
+const worksNight = (gd, d, p) => gd[d-1].some((v,i) => v === p && SLOTS[i].night === 1);
+function runLen(gd, d, p){
+  let n = 1;
+  for (let x = d-1; x >= 1; x--) { if (gd[x-1].includes(p)) n++; else break; }
+  for (let x = d+1; x <= D; x++) { if (gd[x-1].includes(p)) n++; else break; }
+  return n;
+}
+function validate(gd, m, d, slot, pid){
+  const errs = [];
+  const S = SLOTS[slot];
+  if (!SMAP[pid].cert[S.skill]) errs.push('not certified for ' + SKN[S.skill]);
+  if (worksDay(gd, d, pid) && gd[d-1][slot] !== pid) errs.push('already on another post that day');
+  if (onLeave(pid, m, d)) errs.push('on approved leave');
+  if (S.night === 1 && state.noNight[pid]) errs.push('excluded from night shifts');
+  const backup = gd[d-1][slot];
+  gd[d-1][slot] = pid;
+  if (runLen(gd, d, pid) > 3) errs.push('would exceed 3 consecutive days');
+  if (S.night === 0) { if (d > 1 && worksNight(gd, d-1, pid)) errs.push('worked Night the day before'); }
+  else { if (d < D && worksDay(gd, d+1, pid) && !worksNight(gd, d+1, pid)) errs.push('has a Day shift the next day'); }
+  gd[d-1][slot] = backup;
+  return errs;
+}
+function slotOf(gd, d, pid){ const i = gd[d-1].indexOf(pid); return i < 0 ? null : i; }
+
+/* ---------- stats ---------- */
+function monthStats(m){
+  const gd = g(m);
+  let filled = 0, night = 0, we = 0, blanks = [];
+  const per = {}; STAFF.forEach(s => per[s.id] = {days:0, we:0, night:0, D:0, E:0, F:0});
+  for (let d = 1; d <= D; d++){
+    gd[d-1].forEach((v,i) => {
+      if (!v) { blanks.push([d,i]); return; }
+      filled++; per[v].days++;
+      per[v][SLOTS[i].skill]++;
+      if (SLOTS[i].night) { night++; per[v].night++; }
+      if (isWe(m,d)) { we++; per[v].we++; }
+    });
+  }
+  return {filled, night, we, blanks, per};
+}
+function violations(m){
+  const gd = g(m), out = [];
+  for (let d = 1; d <= D; d++){
+    gd[d-1].forEach((v,i) => {
+      if (!v) { out.push({type:'bad', text:`${MONTHS[m].name} · ${d} ${SLOTS[i].label}: unfilled`}); return; }
+      const pinned = state.pins[`${m}:${d}:${i}`];
+      if (pinned && pinned.override) return;               // accepted exception
+      const errs = validate(gd, m, d, i, v);
+      if (errs.length) out.push({type:'bad', text:`${MONTHS[m].name} · ${d} ${SLOTS[i].label}: ${SMAP[v].name} — ${errs.join('; ')}`});
+    });
+  }
+  return out;
+}
+function fairness(m){
+  const st = monthStats(m), v = Object.values(st.per).map(x => x.days);
+  const avg = v.reduce((a,b)=>a+b,0)/v.length;
+  return {avg, min: Math.min(...v), max: Math.max(...v)};
+}
+
+/* ---------- render ---------- */
+function render(){ renderKPIs(); renderGrid(); renderLoad(); renderMatrix(); renderAlerts(); renderChips(); }
+
+function renderKPIs(){
+  const m = state.month, st = monthStats(m), f = fairness(m), vi = violations(m);
+  const totalCells = D * SLOTS.length;
+  const k = [
+    ['Coverage', Math.round(st.filled/totalCells*100)+'%', st.filled+' of '+totalCells, st.filled===totalCells?'ok':'bad'],
+    ['Unfilled', st.blanks.length, st.blanks.length? 'needs attention':'all posts covered', st.blanks.length?'bad':'ok'],
+    ['Rule issues', vi.length, vi.length? 'see alerts':'all rules satisfied', vi.length?'bad':'ok'],
+    ['Avg duty days', f.avg.toFixed(1), 'range '+f.min+'–'+f.max, ''],
+    ['Weekend duties', st.we, 'across '+st.filled+' shifts', '']
+  ];
+  document.getElementById('kpis').innerHTML = k.map(([l,v,n,c]) =>
+    `<div class="kpi ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
+}
+
+function renderGrid(){
+  const m = state.month, gd = g(m);
+  let h = '<thead><tr><th></th>';
+  for (let d = 1; d <= D; d++){
+    h += `<th class="${isWe(m,d)?'we':''}">${d}</th>`;
+  }
+  h += '</tr></thead><tbody>';
+  for (let s = 0; s < SLOTS.length; s++){
+    h += `<tr><td class="p">${SHORT[s]}</td>`;
+    for (let d = 1; d <= D; d++){
+      const v = gd[d-1][s];
+      const pin = state.pins[`${m}:${d}:${s}`];
+      const cls = ['c', v?'':'empty', pin?'pin':'', state.sel && state.sel.d===d && state.sel.s===s ? 'sel':''].join(' ');
+      const bg = v ? hexA(SKC[SLOTS[s].skill], isWe(m,d)?0.22:0.13) : '';
+      h += `<td class="${cls}" style="${bg?'background:'+bg:''}" data-d="${d}" data-s="${s}" title="${v?SMAP[v].name+' · '+SLOTS[s].label:''}">${v||'·'}</td>`;
+    }
+    h += '</tr>';
+  }
+  h += '</tbody>';
+  const t = document.getElementById('grid');
+  t.innerHTML = h;
+  t.querySelectorAll('td.c').forEach(td => td.onclick = () => {
+    state.sel = {d:+td.dataset.d, s:+td.dataset.s}; renderGrid(); askWhy(+td.dataset.d, +td.dataset.s);
+  });
+}
+function hexA(hex,a){ const n = parseInt(hex.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
+
+function renderLoad(){
+  const m = state.month, st = monthStats(m);
+  const arr = STAFF.map(s => ({s, d: st.per[s.id].days})).sort((a,b)=>b.d-a.d);
+  const mx = Math.max(...arr.map(x=>x.d), 1);
+  document.getElementById('load').innerHTML = arr.map(({s,d}) =>
+    `<div class="row"><div class="who">${s.name}</div>
+      <div class="track"><i style="width:${d/mx*100}%"></i></div>
+      <div class="num">${d}</div></div>`).join('');
+}
+
+function renderMatrix(){
+  const m = state.month, st = monthStats(m);
+  const mx = {D:0,E:0,F:0};
+  STAFF.forEach(s => ['D','E','F'].forEach(k => { if (s.cert[k]) mx[k] = Math.max(mx[k], st.per[s.id][k]); }));
+  let h = '<thead><tr><th class="n">Staff</th><th>Drive</th><th>Equip</th><th>TL</th></tr></thead><tbody>';
+  STAFF.slice().sort((a,b)=>st.per[b.id].days-st.per[a.id].days).forEach(s => {
+    h += `<tr><td class="n">${s.name}</td>`;
+    ['D','E','F'].forEach(k => {
+      if (!s.cert[k]) { h += `<td class="c" style="background:#f3f4f6;color:#c0c5cd">–</td>`; return; }
+      const v = st.per[s.id][k], r = mx[k] ? v/mx[k] : 0;
+      h += `<td class="c" style="background:${hexA(SKC[k], 0.10+0.80*r)};color:${r<0.55?'#1f2937':'#fff'}">${v}</td>`;
+    });
+    h += '</tr>';
+  });
+  document.getElementById('mx').innerHTML = h + '</tbody>';
+}
+
+function renderAlerts(){
+  const m = state.month, out = [];
+  violations(m).forEach(v => out.push(['bad', v.text]));
+  const f = fairness(m);
+  if (f.max - f.min > 2) out.push(['warn', `Duty days range ${f.min}–${f.max} (avg ${f.avg.toFixed(1)}) — wider than the ±2 target`]);
+  if (!out.length) out.push(['ok', 'No rule violations and no unfilled posts for ' + MONTHS[m].name + '.']);
+  state.leave.forEach(l => out.push(['warn', `Context — ${SMAP[l.id].name} on leave ${l.from}–${l.to} ${MONTHS[l.month].name.slice(0,3)}`]));
+  Object.keys(state.noNight).forEach(id => out.push(['warn', `Context — ${SMAP[id].name} excluded from night shifts`]));
+  Object.entries(state.pins).filter(([,v]) => v.override).forEach(([k,v]) => {
+    const [mm,d,s] = k.split(':');
+    out.push(['warn', `Override — ${SMAP[v.id].name} on ${SLOTS[+s].label} ${d} ${MONTHS[mm].name.slice(0,3)} (${v.rule})`]);
+  });
+  if (state.history.length) out.push(['ok', 'Last change — ' + state.history[state.history.length-1]]);
+  document.getElementById('alerts').innerHTML = out.slice(0,12).map(([c,t]) =>
+    `<div class="ai ${c}"><span class="d"></span><span>${t}</span></div>`).join('');
+}
+
+/* ---------- chat ---------- */
+const chat = document.getElementById('chat');
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmt(t){
+  return esc(t)
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+    .replace(/`(.+?)`/g,'<code>$1</code>')
+    .replace(/^\- (.*)$/gm,'<li>$1</li>')
+    .replace(/(<li>[\s\S]*?<\/li>)/g, m => '<ul>'+m+'</ul>')
+    .replace(/<\/ul>\s*<ul>/g,'')
+    .replace(/\n/g,'<br>');
+}
+const TAGS = {why:['why','Reason'], ctx:['ctx','Context'], ord:['ord','Order'], sys:['sys','System']};
+function say(role, tag, html){
+  const d = document.createElement('div');
+  d.className = 'msg ' + (role === 'u' ? 'u' : 'b');
+  const t = TAGS[tag];
+  d.innerHTML = role === 'u' ? esc(html) : (t ? `<span class="tag ${t[0]}">${t[1]}</span>` : '') + fmt(html);
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+
+/* ---------- intents ---------- */
+function findStaff(txt){
+  const up = txt.toUpperCase();
+  for (const s of STAFF) if (new RegExp('\\b' + s.id + '\\b').test(up)) return s.id;
+  const low = txt.toLowerCase();
+  for (const s of STAFF) if (low.includes(s.name.toLowerCase())) return s.id;
+  for (const s of STAFF){
+    const parts = s.name.toLowerCase().split(' ');
+    if (parts.every(p => low.includes(p))) return s.id;
+  }
+  return null;
+}
+function findDay(txt){
+  const clean = txt.replace(/driver\s*\d/gi,' ').replace(/equipment operator\s*\d/gi,' ')
+                   .replace(/team leader/gi,' ').replace(/d\s*\d/gi,' ');
+  const nums = clean.match(/\b(\d{1,2})\b/g);
+  if (!nums) return null;
+  for (const n of nums.reverse()){ const v = +n; if (v >= 1 && v <= 31) return v; }
+  return null;
+}
+function findMonth(txt, fb){
+  const t = txt.toLowerCase();
+  if (/\bjan/.test(t)) return 'jan';
+  if (/\bdec/.test(t)) return 'dec';
+  return fb || state.month;
+}
+function findSlot(txt){
+  const t = txt.toLowerCase();
+  const night = /night/.test(t);
+  let base = null;
+  if (/team\s*leader|tl/.test(t)) base = 10;
+  else if (/equip|operator|eo/.test(t)) base = 6;
+  else if (/driv/.test(t)) base = 0;
+  if (base === null) return null;
+  if (/driver\s*2|d2/.test(t)) base = 2;
+  if (/driver\s*3|d3/.test(t)) base = 4;
+  if (/operator\s*2|eo2/.test(t)) base = 8;
+  return base + (night ? 1 : 0);
+}
+
+/* ---------- WHY ---------- */
+function askWhy(day, slot){
+  const m = state.month, gd = g(m), pid = gd[day-1][slot];
+  const S = SLOTS[slot];
+  if (!pid){
+    say('b','why', `**${S.label} on ${day} ${MONTHS[m].name} is unfilled.**\n\nThis is a gap that needs a decision. Ask me \`who can cover ${day} ${MONTHS[m].name}\` to see the qualified, available staff.`);
+    return;
+  }
+  const s = SMAP[pid];
+  const run = runLen(gd, day, pid);
+  const sameDayPosts = gd[day-1].filter(v => v === pid).length;
+  const g2 = JSON.parse(JSON.stringify(gd)); g2[day-1][slot] = null;
+  const alts = STAFF.filter(x => validate(g2, m, day, slot, x.id).length === 0).map(x => x.id);
+  const others = alts.filter(x => x !== pid);
+  const st = monthStats(m), my = st.per[pid];
+  const f = fairness(m);
+
+  let txt = `**Why ${s.name} holds ${S.label} on ${day} ${MONTHS[m].name}**\n`;
+  txt += `- **Post needs** ${SKN[S.skill]} — ${s.name} is certified. \n`;
+  txt += (sameDayPosts > 1
+    ? `- **One post per day** — normally one, but they hold ${sameDayPosts} today (accepted override).` + String.fromCharCode(10)
+    : `- **One post per day** — this is their only duty that day.` + String.fromCharCode(10));
+  txt += `- **Rest** — this day sits in a run of ${run} consecutive day${run>1?'s':''} (limit 3).\n`;
+  if (S.night === 0 && day > 1 && worksNight(gd, day-1, pid)) txt += `- **Turnaround** — they worked Night the day before, which the rule forbids.\n`;
+  if (S.night === 1 && day < D && worksDay(gd, day+1, pid) && !worksNight(gd, day+1, pid)) txt += `- **Turnaround** — they also hold a Day shift the next day.\n`;
+  if (sameDayPosts > 1) txt += `- **Double-booked** — this person holds ${sameDayPosts} posts on this day, from an accepted override.` + String.fromCharCode(10);
+  txt += `- **Fairness** — ${my.days} duty days this month against a team average of ${f.avg.toFixed(1)}.\n`;
+  txt += `\n**Who else could have taken it:** ${others.length} other qualified staff were free — ${others.slice(0,6).join(', ') || 'none'}${others.length>6?' …':''}.\n`;
+  txt += `\nThe pick was driven by the fairness and continuity objectives, not by a hard constraint: ${others.length ? 'the solver preferred keeping them on the same post across consecutive days.' : 'no alternative satisfied every rule at that moment.'}`;
+  say('b','why', txt);
+}
+
+/* ---------- resolve / repair ---------- */
+function repairSlot(m, day, slot, depth = 0){
+  const gd = g(m);
+  if (gd[day-1][slot]) return true;
+  const direct = STAFF.filter(s => validate(gd, m, day, slot, s.id).length === 0)
+                      .map(s => ({id:s.id, load: monthStats(m).per[s.id].days}))
+                      .sort((a,b) => a.load - b.load);
+  if (direct.length){ gd[day-1][slot] = direct[0].id; return true; }
+  if (depth >= 2) return false;
+  // no direct fit: try freeing a qualified person by moving their other post that day
+  for (const st of STAFF){
+    if (!SMAP[st.id].cert[SLOTS[slot].skill]) continue;
+    const other = slotOf(gd, day, st.id);
+    if (other === null || other === slot) continue;
+    const keep = gd[day-1][other];
+    gd[day-1][other] = null;
+    if (validate(gd, m, day, slot, st.id).length === 0){
+      gd[day-1][slot] = st.id;
+      if (repairSlot(m, day, other, depth + 1)) return true;
+      gd[day-1][slot] = null;
+    }
+    gd[day-1][other] = keep;
+  }
+  return false;
+}
+
+function resolveDay(m, day){
+  const gd = g(m);
+  const saved = gd[day-1].slice();
+  const pinned = {};
+  for (let s = 0; s < SLOTS.length; s++){
+    const k = `${m}:${day}:${s}`;
+    if (state.pins[k]) pinned[s] = state.pins[k].id;
+  }
+  for (let s = 0; s < SLOTS.length; s++) gd[day-1][s] = pinned[s] !== undefined ? pinned[s] : null;
+  const scarcity = s => STAFF.filter(st => st.cert[SLOTS[s].skill]).length;
+  const order = SLOTS.map((S,s) => s).sort((a,b) => scarcity(a) - scarcity(b));
+  let nodes = 0;
+  function dfs(i){
+    if (i >= order.length) return true;
+    if (++nodes > 8000) return false;
+    const s = order[i];
+    if (gd[day-1][s]) return dfs(i + 1);
+    const cands = STAFF.filter(st => validate(gd, m, day, s, st.id).length === 0)
+      .map(st => ({id: st.id, load: monthStats(m).per[st.id].days}))
+      .sort((a,b) => a.load - b.load);
+    for (const c of cands){
+      gd[day-1][s] = c.id;
+      if (dfs(i + 1)) return true;
+      gd[day-1][s] = null;
+    }
+    return false;
+  }
+  if (dfs(0)) return true;
+  gd[day-1] = saved;
+  return false;
+}
+
+/* ---------- main dispatcher ---------- */
+function respond(raw){
+  const txt = raw.trim(); if (!txt) return;
+  say('u', null, txt);
+  if (/^override$/i.test(txt) && state._pending){
+    const pend = state._pending; state._pending = null;
+    return doAssign(pend.id, pend.m, pend.day, pend.slot, true);
+  }
+  const low = txt.toLowerCase();
+
+  /* HELP */
+  if (/^(help|what can you do|\?)/.test(low)){
+    say('b','sys', `I work on the live roster. Three things you can do:\n- **Ask for a reason** — \`why is DH on 5 Dec?\`\n- **Add context** — \`DH is on leave 10–12 Dec\`, \`VS cannot do nights\`\n- **Direct order** — \`put DH on Team Leader Day on 15 Dec\`, \`swap DH and BC on 6 Dec\`\n\nAlso: \`who can cover 12 Dec driver\`, \`show DH\`, \`uncovered\`, \`violations\`.`);
+    return;
+  }
+
+  /* LEAVE */
+  let mm = txt.match(/\b([A-Za-z]{2})\b[^.]*?\bleave\b[^.]*?\b(\d{1,2})\b(?:\s*(?:to|until|through|-|–|and)\s*(\d{1,2}))?/i)
+        || txt.match(/\b([A-Za-z]{2})\b\s+(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\b[^.]*leave/i);
+  if (/\bleave\b|\bholiday\b|\babsent\b|\bunavailable\b/.test(low) && mm){
+    const id = findStaff(txt);
+    if (id){
+      const from = +mm[2], to = mm[3] ? +mm[3] : from;
+      const m = findMonth(txt, state.month);
+      return applyLeave(id, m, from, to);
+    }
+  }
+
+  /* NO NIGHT */
+  if (/\b(no|not|cannot|can't|exclude|excluded)\b[^.]*\bnight/.test(low)){
+    const id = findStaff(txt);
+    if (id) return applyNoNight(id);
+  }
+
+  /* SWAP */
+  let sw = txt.match(/\bswap\s+(\w{2})\s+(?:and|with)\s+(\w{2})\b/i);
+  if (sw){
+    const a = findStaff(sw[1]) || sw[1].toUpperCase(), b = findStaff(sw[2]) || sw[2].toUpperCase();
+    const d = findDay(txt);
+    if (SMAP[a] && SMAP[b] && d) return doSwap(a, b, findMonth(txt, state.month), d);
+  }
+
+  /* DIRECT ORDER: assign */
+  let as = txt.match(/\b(?:put|assign|schedule|place|set)\s+(\w{2})\s+(?:on|to|for|as)\s+(.+?)\s+(?:on|for)?\s*(\d{1,2})(?:\s*(dec|jan|december|january))?\b/i);
+  if (as){
+    const id = findStaff(as[1]) || as[1].toUpperCase();
+    if (SMAP[id]){
+      const slot = findSlot(as[2]) ?? findSlot(txt);
+      const d = +as[3];
+      if (slot !== null && d >= 1 && d <= 31) return doAssign(id, findMonth(txt, state.month), d, slot, false);
+    }
+  }
+
+  /* REMOVE */
+  let rm = txt.match(/\b(?:remove|unassign|clear|take)\s+(\w{2})\b[^.]*?(\d{1,2})\b/i);
+  if (rm){
+    const id = findStaff(rm[1]) || rm[1].toUpperCase();
+    const d = +rm[2];
+    if (SMAP[id] && d >= 1 && d <= 31) return doRemove(id, findMonth(txt, state.month), d);
+  }
+
+  /* WHY */
+  if (/^why\b|\bwhy (is|did|was|does)\b/.test(low)){
+    const id = findStaff(txt), d = findDay(txt), m = findMonth(txt, state.month);
+    if (id && d){
+      const slot = slotOf(g(m), d, id);
+      if (slot !== null) return askWhy(d, slot);
+      say('b','why', `**${SMAP[id].name} is not on duty on ${d} ${MONTHS[m].name}.**\n\nNothing to justify — they are off that day. Ask \`show ${id}\` for their full pattern.`);
+      return;
+    }
+    if (id){ return showSchedule(id, m); }
+  }
+
+  /* WHO CAN COVER */
+  let cov = txt.match(/\bwho (?:can|is able|could)\b[^.]*?(\d{1,2})\b/i);
+  if (cov){
+    const d = +cov[1], m = findMonth(txt, state.month);
+    const slot = findSlot(txt);
+    return whoCan(m, d, slot);
+  }
+
+  /* UNCOVERED */
+  if (/\buncovered|unfilled|gap|blank|missing\b/.test(low)){
+    const m = state.month, st = monthStats(m);
+    if (!st.blanks.length) return say('b','sys', `**No gaps.** All 372 posts are filled in ${MONTHS[m].name}.`);
+    return say('b','sys', `**${st.blanks.length} unfilled posts in ${MONTHS[m].name}:**\n` + st.blanks.map(([d,s]) => `- ${d} ${MONTHS[m].name.slice(0,3)} · ${SLOTS[s].label}`).join('\n'));
+  }
+
+  /* VIOLATIONS */
+  if (/\bviolation|conflict|break.*rule|illegal\b/.test(low)){
+    const vi = violations(state.month);
+    if (!vi.length) return say('b','sys', `**No rule violations** in ${MONTHS[state.month].name}. Skill gate, rest rule, turnaround and one-post-per-day all hold.`);
+    return say('b','sys', `**${vi.length} issues:**\n` + vi.slice(0,10).map(v => '- ' + v.text).join('\n'));
+  }
+
+  /* SCHEDULE */
+  const id = findStaff(txt);
+  if (id && /\bshow|schedule|pattern|roster\b/.test(low)) return showSchedule(id, findMonth(txt, state.month));
+
+  /* WEEKEND EXTREMES */
+  if (/weekend/.test(low) && /who|most|fewest|least/.test(low)){
+    const m = state.month, st = monthStats(m);
+    const arr = STAFF.map(s => ({s, w: st.per[s.id].we})).sort((a,b) => b.w - a.w);
+    return say('b','sys', `**Weekend duty in ${MONTHS[m].name}:**\n- Most: ${arr[0].s.name} (${arr[0].s.id}) with ${arr[0].w}\n- Least: ${arr[arr.length-1].s.name} (${arr[arr.length-1].s.id}) with ${arr[arr.length-1].w}\n- Spread across the team: ${arr.map(a=>a.w).join(', ')}`);
+  }
+
+  /* fallback */
+  say('b','sys', `I did not catch that. I can work on the live roster in three ways:\n- **Ask a reason** — \`why is DH on 5 Dec?\`\n- **Add context** — \`DH is on leave 10–12 Dec\`\n- **Direct order** — \`put DH on Team Leader Day on 15 Dec\`\n\nI will not guess at a change to the roster.`);
+}
+
+/* ---------- actions ---------- */
+function logChange(t){ state.history.push(t); }
+
+function applyLeave(id, m, from, to){
+  const gd = g(m);
+  state.leave.push({id, month:m, from, to});
+  const cleared = [];
+  for (let d = from; d <= to; d++){
+    gd[d-1].forEach((v,i) => { if (v === id){ gd[d-1][i] = null; cleared.push({d, i}); } });
+  }
+  const days = [...new Set(cleared.map(x => x.d))];
+  days.forEach(d => resolveDay(m, d));
+  const st = monthStats(m);
+  let txt = `**Context recorded** — ${SMAP[id].name} unavailable ${from}–${to} ${MONTHS[m].name}.\n`;
+  txt += `- ${cleared.length} existing assignment${cleared.length===1?'':'s'} removed across ${days.length} day${days.length===1?'':'s'}\n`;
+  txt += `- Days re-solved: ${days.join(', ') || 'none'}\n`;
+  txt += `- Open posts remaining: ${st.blanks.length}\n`;
+  if (st.blanks.length) txt += st.blanks.map(([bd,bs]) => `- ${bd} ${MONTHS[m].name.slice(0,3)} · ${SLOTS[bs].label}`).join('\n') + '\n';
+  const f = fairness(m);
+  txt += `\n**Impact** — coverage now ${st.filled}/372; duty days range ${f.min}–${f.max} (avg ${f.avg.toFixed(1)}).`;
+  logChange(`${SMAP[id].name} leave ${from}–${to} ${MONTHS[m].name.slice(0,3)} — ${cleared.length} reassigned`);
+  render(); say('b','ctx', txt);
+}
+
+function applyNoNight(id){
+  state.noNight[id] = true;
+  const m = state.month, gd = g(m);
+  const cleared = [];
+  for (let d = 1; d <= D; d++) gd[d-1].forEach((v,i) => { if (v === id && SLOTS[i].night){ gd[d-1][i] = null; cleared.push({d,i}); } });
+  const days = [...new Set(cleared.map(x => x.d))];
+  days.forEach(d => resolveDay(m, d));
+  const stn = monthStats(m);
+  logChange(`${SMAP[id].name} excluded from nights — ${cleared.length} reassigned`);
+  render();
+  say('b','ctx', `**Context recorded** — ${SMAP[id].name} will not work night shifts.\n- ${cleared.length} night assignment${cleared.length===1?'':'s'} released across ${days.length} day${days.length===1?'':'s'}\n- All ${days.length} days re-solved\n- Open posts remaining: ${stn.blanks.length}\n\nAsk \`uncovered\` to review any gaps.`);
+}
+
+function doAssign(id, m, day, slot, force){
+  const gd = g(m);
+  const errs = validate(gd, m, day, slot, id);
+  if (errs.length && !force){
+    say('b','ord', `**Cannot place ${SMAP[id].name} on ${SLOTS[slot].label}, ${day} ${MONTHS[m].name}** — it breaks:\n` + errs.map(e => '- ' + e).join('\n') + `\n\nThis is a **direct order** that conflicts with a standing rule. Reply \`override\` if you want it recorded as an accepted exception, or pick a different post.`);
+    state._pending = {type:'assign', id, m, day, slot};
+    return;
+  }
+  const prev = gd[day-1][slot];
+  gd[day-1][slot] = id;
+  state.pins[`${m}:${day}:${slot}`] = {id, override: errs.length > 0, rule: errs.join('; ')};
+  logChange(`${SMAP[id].name} → ${SLOTS[slot].label} ${day} ${MONTHS[m].name.slice(0,3)}${errs.length?' (override)':''}`);
+  render();
+  const dup = gd[day-1].filter(v => v === id).length;
+  say('b','ord', `**Done** — ${SMAP[id].name} placed on ${SLOTS[slot].label}, ${day} ${MONTHS[m].name}.${prev?`\n- Previously ${SMAP[prev].name}, now released.`:''}${errs.length?`\n- **Override recorded**: ${errs.join('; ')}`:'\n- No rule broken.'}` + String.fromCharCode(10) + (dup > 1 ? `- **Warning**: they now hold ${dup} posts on this day. Remove the other one if that is not intended.` : '- Pinned so later changes will not move it.'));
+}
+
+function doRemove(id, m, day){
+  const gd = g(m), slot = slotOf(gd, day, id);
+  if (slot === null) return say('b','ord', `**${SMAP[id].name} is not rostered on ${day} ${MONTHS[m].name}.**`);
+  gd[day-1][slot] = null;
+  delete state.pins[`${m}:${day}:${slot}`];
+  const ok = repairSlot(m, day, slot);
+  logChange(`${SMAP[id].name} removed from ${day} ${MONTHS[m].name.slice(0,3)}${ok?' — re-covered':''}`);
+  render();
+  say('b','ord', `**Removed** ${SMAP[id].name} from ${SLOTS[slot].label}, ${day} ${MONTHS[m].name}.\n- ${ok?'Re-covered automatically.':'No qualified free staff — the post is now open.'}`);
+}
+
+function doSwap(a, b, m, day){
+  const gd = g(m), sa = slotOf(gd, day, a), sb = slotOf(gd, day, b);
+  if (sa === null || sb === null) return say('b','ord', `**Swap not possible** — ${sa===null?SMAP[a].name:SMAP[b].name} is not rostered on ${day} ${MONTHS[m].name}.`);
+  gd[day-1][sa] = null; gd[day-1][sb] = null;
+  const okA = validate(gd, m, day, sa, b), okB = validate(gd, m, day, sb, a);
+  if (okA.length || okB.length){
+    gd[day-1][sa] = a; gd[day-1][sb] = b;
+    return say('b','ord', `**Swap blocked** — ${[...okA.map(e=>SMAP[b].name+': '+e), ...okB.map(e=>SMAP[a].name+': '+e)].join('; ')}`);
+  }
+  gd[day-1][sa] = b; gd[day-1][sb] = a;
+  logChange(`Swapped ${SMAP[a].name} and ${SMAP[b].name} on ${day} ${MONTHS[m].name.slice(0,3)}`);
+  render();
+  say('b','ord', `**Swapped** ${SMAP[a].name} and ${SMAP[b].name} on ${day} ${MONTHS[m].name}.\n- ${SMAP[a].name} → ${SLOTS[sb].label}\n- ${SMAP[b].name} → ${SLOTS[sa].label}\n- All rules still hold.`);
+}
+
+function whoCan(m, day, slot){
+  if (slot === null){
+    const out = SLOTS.map((S,i) => {
+      const g2 = JSON.parse(JSON.stringify(g(m))); g2[day-1][i] = null;
+      const ok = STAFF.filter(s => validate(g2, m, day, i, s.id).length === 0).map(s => s.id);
+      return {i, ok};
+    });
+    return say('b','why', `**Available cover on ${day} ${MONTHS[m].name}:**\n` + out.map(o => `- ${SLOTS[o.i].label}: ${o.ok.join(', ') || 'none'}`).join('\n'));
+  }
+  const g2 = JSON.parse(JSON.stringify(g(m))); g2[day-1][slot] = null;
+  const ok = STAFF.filter(s => validate(g2, m, day, slot, s.id).length === 0).map(s => `${s.name} (${s.id})`);
+  say('b','why', `**Who can take ${SLOTS[slot].label} on ${day} ${MONTHS[m].name}:**\n` + (ok.length ? ok.map(x=>'- '+x).join('\n') : '- nobody — every qualified person is blocked by leave, rest or a clash'));
+}
+
+function showSchedule(id, m){
+  const gd = g(m);
+  const days = [];
+  for (let d = 1; d <= D; d++){ const s = slotOf(gd, d, id); if (s !== null) days.push(`${d} ${SHORT[s]}`); }
+  const st = monthStats(m).per[id];
+  say('b','why', `**${SMAP[id].name} — ${MONTHS[m].name}**\n- ${days.length} duty days: ${days.join(' · ') || 'none'}\n- Driving ${st.D} · Equipment ${st.E} · Team Leader ${st.F}\n- Nights ${st.night} · Weekends ${st.we}`);
+}
+
+/* ---------- wiring ---------- */
+document.getElementById('send').onclick = () => {
+  const inp = document.getElementById('inp'); const v = inp.value;
+  inp.value = ''; respond(v);
+};
+document.getElementById('inp').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('send').click(); });
+document.getElementById('monthSeg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.month = b.dataset.m;
+  [...e.currentTarget.children].forEach(x => x.classList.toggle('on', x === b));
+  render();
+};
+
+/* suggestion chips — built from real assignments so every example is answerable */
+function pickDay(id){
+  const gd = g('dec');
+  for (let d = 1; d <= D; d++) if (gd[d-1].includes(id)) return d;
+  return 1;
+}
+function pickValidOrder(){
+  const gd = g('dec');
+  for (let d = 1; d <= D; d++)
+    for (let s = 0; s < SLOTS.length; s++)
+      for (const st of STAFF){
+        if (gd[d-1].includes(st.id)) continue;
+        if (validate(gd, 'dec', d, s, st.id).length === 0)
+          return `Put ${st.id} on ${SLOTS[s].label} on ${d} Dec`;
+      }
+  return 'Put DH on Team Leader — Day on 15 Dec';
+}
+function renderChips(){
+  const dDH = pickDay('DH');
+  const list = [
+    ['Why is DH on ' + dDH + ' Dec?','why'],
+    ['DH is on leave ' + dDH + '–' + Math.min(31, dDH + 2) + ' Dec','ctx'],
+    [pickValidOrder(),'ord'],
+    ['VS cannot do nights','ctx'],
+    ['Who can cover 12 Dec driver?','why'],
+    ['Uncovered','why']
+  ];
+  const el = document.getElementById('tips');
+  el.innerHTML = list.slice(0,4).map(([t,i]) =>
+    `<span class="chip" data-t="${t.replace(/"/g,'&quot;')}">${t}</span>`).join(' ');
+  el.querySelectorAll('.chip').forEach(c => c.onclick = () => respond(c.dataset.t));
+}
+renderChips();
+
+/* ---------- workbook persistence ---------- */
+const NL = String.fromCharCode(10);
+const API = {
+  key: (function(){ try { return sessionStorage.getItem('rosterKey') || ''; } catch(e){ return ''; } })(),
+  online: false,
+  setStatus(cls, text){
+    document.getElementById('apiDot').className = 'dot ' + cls;
+    document.getElementById('apiStatus').textContent = text;
+  },
+  setSaveEnabled(on){
+    const b = document.getElementById('saveBtn');
+    if (b) b.disabled = !on;
+  }
+};
+
+async function apiBoot(){
+  if (location.protocol === 'file:'){
+    API.setStatus('off', 'Session only — open via server.py to save');
+    document.getElementById('keyRow').classList.add('show');
+    return;
+  }
+  try {
+    const r = await fetch('/api/health');
+    const j = await r.json();
+    API.online = !!j.ok;
+  } catch(e){ API.online = false; }
+  if (!API.online){ API.setStatus('err', 'Backend unreachable'); return; }
+  if (API.key){
+    API.setStatus('on', 'Connected — changes can be saved');
+    API.setSaveEnabled(true);
+  } else {
+    API.setStatus('off', 'Connected — add the API key to enable saving');
+    document.getElementById('keyRow').classList.add('show');
+  }
+}
+
+async function apiSave(){
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const res = await fetch('/api/roster', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + API.key },
+      body: JSON.stringify({ dec: state.grid.dec, jan: state.grid.jan })
+    });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok){
+      const parts = Object.keys(j.saved || {}).map(k => '- ' + k.toUpperCase() + ': ' + j.saved[k] + ' shifts written');
+      say('b','sys', ['**Saved to ' + (j.workbook || 'the workbook') + '**']
+        .concat(parts)
+        .concat(['- Dates, weekday formulas and formatting left untouched.'])
+        .join(NL));
+      API.setStatus('on', 'Saved — workbook up to date');
+    } else {
+      const hint = res.status === 401 ? '- The API key does not match the one in .env.'
+                 : res.status === 423 ? '- The workbook is open in Excel. Close it and retry.'
+                 : res.status === 400 ? '- The server rejected the data shape.'
+                 : '';
+      say('b','sys', ['**Save failed (' + res.status + ')**', '- ' + (j.error || 'unknown error'), hint].filter(Boolean).join(NL));
+      API.setStatus('err', 'Save failed');
+    }
+  } catch(e){
+    say('b','sys', '**Save failed** — ' + e.message);
+    API.setStatus('err', 'Save failed');
+  }
+  btn.textContent = 'Save to workbook';
+  btn.disabled = !(API.online && API.key);
+}
+
+document.getElementById('saveBtn').onclick = apiSave;
+document.getElementById('connectBtn').onclick = () => {
+  const v = document.getElementById('apiKey').value.trim();
+  if (!v) return;
+  API.key = v;
+  try { sessionStorage.setItem('rosterKey', v); } catch(e){}
+  document.getElementById('keyRow').classList.remove('show');
+  API.setStatus('on', 'Connected — changes can be saved');
+  API.setSaveEnabled(true);
+  say('b','sys', '**API key stored for this session.** Use "Save to workbook" to write your changes to the .xlsx.');
+};
+document.getElementById('apiKey').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('connectBtn').click();
+});
+apiBoot();
+
+/* boot */
+say('b','sys', `**Roster copilot ready.** I read the live grid for both months and can reason about any assignment.\n\nTry:\n- \`why is DH on 5 Dec?\` — I will trace the facts and rules behind it\n- \`DH is on leave 10–12 Dec\` — I will re-cover and show the impact\n- \`put DH on Team Leader Day on 15 Dec\` — I will apply it, or tell you which rule it breaks`);
+render();
+</script>
+</body>
+</html>

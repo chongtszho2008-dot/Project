@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Workload &amp; Skill Exposure — Dec 2026 / Jan 2027</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
+    --D:#2563eb; --E:#0d9488; --F:#d97706;
+    --dec:#334155; --jan:#94a3b8;
+    --good:#059669; --warn:#d97706; --bad:#dc2626;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 64px}
+  header{margin-bottom:28px}
+  h1{margin:0 0 6px;font-size:26px;letter-spacing:-.4px;font-weight:650}
+  .sub{color:var(--muted);font-size:14px}
+  .chips{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:999px;
+        padding:5px 12px;font-size:12.5px;color:#374151}
+  .chip b{color:var(--ink);font-weight:600}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:26px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .kpi .lab{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+  .kpi .val{font-size:28px;font-weight:650;letter-spacing:-.5px;margin-top:6px;line-height:1.1}
+  .kpi .note{font-size:12px;color:var(--muted);margin-top:4px}
+
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;
+          padding:22px 24px;margin-bottom:20px}
+  h2{margin:0 0 4px;font-size:16px;font-weight:650;letter-spacing:-.2px}
+  .hint{color:var(--muted);font-size:12.5px;margin:0 0 18px}
+
+  /* stacked duty bars */
+  .rows{display:flex;flex-direction:column;gap:9px}
+  .row{display:grid;grid-template-columns:132px 1fr 62px;align-items:center;gap:12px}
+  .who{font-size:13px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who span{color:var(--muted);font-size:11.5px;margin-left:5px}
+  .track{position:relative;height:16px;background:#f1f3f6;border-radius:4px;overflow:hidden;display:flex}
+  .seg{height:100%}
+  .seg.dec{background:var(--dec)}
+  .seg.jan{background:var(--jan)}
+  .tot{font-size:12.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+  .legend{display:flex;gap:18px;font-size:12.5px;color:var(--muted);margin-top:16px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+  /* heatmap */
+  table.hm{border-collapse:separate;border-spacing:5px;width:100%;table-layout:fixed}
+  table.hm th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:center;padding-bottom:2px}
+  table.hm th.n{text-align:left;width:150px}
+  table.hm td.n{font-size:13px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  table.hm td.n span{color:var(--muted);font-size:11.5px;margin-left:5px}
+  table.hm td.c{height:30px;border-radius:5px;text-align:center;font-size:12.5px;
+                font-weight:600;font-variant-numeric:tabular-nums}
+  .na{background:#f3f4f6;color:#c0c5cd;font-weight:400}
+
+  /* capacity */
+  .caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .cap{border:1px solid var(--line);border-radius:10px;padding:16px}
+  .cap .t{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px}
+  .dot{width:9px;height:9px;border-radius:50%}
+  .cap .big{font-size:24px;font-weight:650;margin-top:10px;letter-spacing:-.4px}
+  .cap .small{font-size:12px;color:var(--muted)}
+  .meter{height:7px;background:#eef0f3;border-radius:4px;margin-top:12px;overflow:hidden}
+  .meter>i{display:block;height:100%;border-radius:4px}
+
+  /* findings */
+  ul.find{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:11px}
+  ul.find li{padding-left:26px;position:relative;font-size:13.5px;color:#374151}
+  ul.find li:before{content:"";position:absolute;left:6px;top:7px;width:7px;height:7px;
+                    border-radius:50%;background:#cbd5e1}
+  ul.find li.warn:before{background:var(--warn)}
+  ul.find li.bad:before{background:var(--bad)}
+  ul.find li.good:before{background:var(--good)}
+  ul.find b{font-weight:600;color:var(--ink)}
+
+  /* table */
+  .scroll{overflow-x:auto;margin:0 -24px;padding:0 24px}
+  table.dt{border-collapse:collapse;width:100%;font-size:12.8px;min-width:860px}
+  table.dt th{text-align:right;font-weight:600;color:var(--muted);font-size:11.5px;
+              text-transform:uppercase;letter-spacing:.04em;padding:8px 9px;
+              border-bottom:1px solid var(--line);white-space:nowrap}
+  table.dt th:first-child,table.dt th:nth-child(2){text-align:left}
+  table.dt td{text-align:right;padding:9px;border-bottom:1px solid #f1f3f6;
+              font-variant-numeric:tabular-nums;color:#374151}
+  table.dt td:first-child{text-align:left;color:var(--ink);font-weight:500}
+  table.dt td:nth-child(2){text-align:left;color:var(--muted)}
+  table.dt tr:hover td{background:#fafbfc}
+  .pill{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11px;font-weight:600}
+  .p-D{background:#e8effd;color:#1d4ed8}.p-E{background:#e2f5f2;color:#0f766e}
+  .p-F{background:#fdf0dc;color:#b45309}
+  .bar-mini{display:inline-block;height:6px;border-radius:3px;vertical-align:middle;min-width:2px}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:28px}
+  @media print{body{background:#fff}section,.kpi{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Staff Workload &amp; Skill Exposure</h1>
+  <div class="sub">Duty roster analysis for the 20-person pool — December 2026 and January 2027</div>
+  <div class="chips">
+    <div class="chip"><b>62</b> rostered days</div>
+    <div class="chip"><b>12</b> posts per day</div>
+    <div class="chip"><b>744</b> total assignments</div>
+    <div class="chip">Source: <b>data file_filled_roster_v2.xlsx</b></div>
+  </div>
+</header>
+
+<div class="kpis" id="kpis"></div>
+
+<section>
+  <h2>Monthly duty load</h2>
+  <p class="hint">Duty days per staff, split by month. Both months carry exactly 372 assignments, so the split shows how evenly each person was used across the two periods.</p>
+  <div class="rows" id="load"></div>
+  <div class="legend">
+    <span><i style="background:var(--dec)"></i>December 2026</span>
+    <span><i style="background:var(--jan)"></i>January 2027</span>
+  </div>
+</section>
+
+<section>
+  <h2>Skill exposure matrix</h2>
+  <p class="hint">Shifts actually worked in each skill over the 62 days. Shading is scaled to the busiest person <em>within</em> that skill, so each column is comparable to itself. A dash means the staff is not certified for that skill.</p>
+  <table class="hm" id="hm"></table>
+  <div class="legend" id="hmlegend"></div>
+</section>
+
+<section>
+  <h2>Where each skill is structurally capped</h2>
+  <p class="hint">Certified headcount against the slots the roster actually offers each month. This is the ceiling on how much practice any individual can get — it is a roster design limit, not a performance measure.</p>
+  <div class="caps" id="caps"></div>
+</section>
+
+<section>
+  <h2>Findings</h2>
+  <ul class="find" id="find"></ul>
+</section>
+
+<section>
+  <h2>Per-staff detail</h2>
+  <p class="hint">Day/night split and shift counts by skill. "Dominant skill" is the skill each person is used for most.</p>
+  <div class="scroll">
+    <table class="dt" id="dt"></table>
+  </div>
+</section>
+
+<footer>Generated from the roster workbook · 3 Dec 2026</footer>
+</div>
+
+<script>
+const DATA = [{"id": "DH", "name": "Derek Ho", "cert": {"D": true, "E": true, "F": true}, "num": "561616", "dec": {"D": 9, "E": 8, "F": 2, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 13, "E": 3, "F": 3, "night": 9, "day": 10, "total": 19, "days": 19}}, {"id": "BC", "name": "Bella Cheung", "cert": {"D": false, "E": true, "F": true}, "num": "274641", "dec": {"D": 0, "E": 16, "F": 3, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 0, "E": 9, "F": 9, "night": 9, "day": 9, "total": 18, "days": 18}}, {"id": "JT", "name": "Jasmine Tsang", "cert": {"D": false, "E": true, "F": true}, "num": "412451", "dec": {"D": 0, "E": 15, "F": 4, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 0, "E": 13, "F": 6, "night": 9, "day": 10, "total": 19, "days": 19}}, {"id": "JW", "name": "Jasmine Wong", "cert": {"D": true, "E": true, "F": true}, "num": "410296", "dec": {"D": 16, "E": 0, "F": 3, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 12, "E": 2, "F": 3, "night": 9, "day": 8, "total": 17, "days": 17}}, {"id": "RP", "name": "Rachel Poon", "cert": {"D": true, "E": false, "F": true}, "num": "932354", "dec": {"D": 13, "E": 0, "F": 6, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 17, "E": 0, "F": 2, "night": 11, "day": 8, "total": 19, "days": 19}}, {"id": "EW", "name": "Ethan Wong", "cert": {"D": true, "E": true, "F": false}, "num": "705642", "dec": {"D": 16, "E": 3, "F": 0, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 15, "E": 4, "F": 0, "night": 9, "day": 10, "total": 19, "days": 19}}, {"id": "VY", "name": "Vincent Yip", "cert": {"D": false, "E": true, "F": true}, "num": "363830", "dec": {"D": 0, "E": 17, "F": 0, "night": 9, "day": 8, "total": 17, "days": 17}, "jan": {"D": 0, "E": 16, "F": 2, "night": 9, "day": 9, "total": 18, "days": 18}}, {"id": "NF", "name": "Natalie Fung", "cert": {"D": true, "E": false, "F": true}, "num": "389019", "dec": {"D": 16, "E": 0, "F": 3, "night": 10, "day": 9, "total": 19, "days": 19}, "jan": {"D": 10, "E": 0, "F": 9, "night": 9, "day": 10, "total": 19, "days": 19}}, {"id": "XH", "name": "Xavier Ho", "cert": {"D": true, "E": true, "F": false}, "num": "445671", "dec": {"D": 16, "E": 3, "F": 0, "night": 10, "day": 9, "total": 19, "days": 19}, "jan": {"D": 12, "E": 6, "F": 0, "night": 9, "day": 9, "total": 18, "days": 18}}, {"id": "YC", "name": "Yvonne Chow", "cert": {"D": false, "E": true, "F": true}, "num": "374699", "dec": {"D": 0, "E": 14, "F": 3, "night": 11, "day": 6, "total": 17, "days": 17}, "jan": {"D": 0, "E": 10, "F": 9, "night": 9, "day": 10, "total": 19, "days": 19}}, {"id": "JC", "name": "Jasmine Cheung", "cert": {"D": true, "E": false, "F": true}, "num": "537455", "dec": {"D": 16, "E": 0, "F": 1, "night": 10, "day": 7, "total": 17, "days": 17}, "jan": {"D": 15, "E": 0, "F": 4, "night": 9, "day": 10, "total": 19, "days": 19}}, {"id": "RT", "name": "Rachel Tsang", "cert": {"D": true, "E": false, "F": true}, "num": "172866", "dec": {"D": 15, "E": 0, "F": 4, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 11, "E": 0, "F": 8, "night": 9, "day": 10, "total": 19, "days": 19}}, {"id": "RF", "name": "Rachel Fung", "cert": {"D": true, "E": true, "F": false}, "num": "226430", "dec": {"D": 12, "E": 6, "F": 0, "night": 9, "day": 9, "total": 18, "days": 18}, "jan": {"D": 16, "E": 3, "F": 0, "night": 9, "day": 10, "total": 19, "days": 19}}, {"id": "QH", "name": "Quentin Ho", "cert": {"D": false, "E": true, "F": true}, "num": "993197", "dec": {"D": 0, "E": 11, "F": 8, "night": 10, "day": 9, "total": 19, "days": 19}, "jan": {"D": 0, "E": 16, "F": 3, "night": 9, "day": 10, "total": 19, "days": 19}}, {"id": "VS", "name": "Vincent Sze", "cert": {"D": false, "E": true, "F": true}, "num": "550985", "dec": {"D": 0, "E": 10, "F": 9, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 0, "E": 17, "F": 0, "night": 11, "day": 6, "total": 17, "days": 17}}, {"id": "BS", "name": "Bella Sze", "cert": {"D": true, "E": true, "F": false}, "num": "293113", "dec": {"D": 15, "E": 4, "F": 0, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 16, "E": 3, "F": 0, "night": 10, "day": 9, "total": 19, "days": 19}}, {"id": "ZM", "name": "Zachary Ma", "cert": {"D": false, "E": true, "F": true}, "num": "215196", "dec": {"D": 0, "E": 9, "F": 10, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 0, "E": 14, "F": 4, "night": 9, "day": 9, "total": 18, "days": 18}}, {"id": "OL", "name": "Oscar Lee", "cert": {"D": true, "E": true, "F": false}, "num": "885989", "dec": {"D": 14, "E": 5, "F": 0, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 16, "E": 3, "F": 0, "night": 9, "day": 10, "total": 19, "days": 19}}, {"id": "OC", "name": "Oscar Chan", "cert": {"D": true, "E": true, "F": true}, "num": "413294", "dec": {"D": 13, "E": 3, "F": 3, "night": 9, "day": 10, "total": 19, "days": 19}, "jan": {"D": 14, "E": 5, "F": 0, "night": 9, "day": 10, "total": 19, "days": 19}}, {"id": "ES", "name": "Elaine So", "cert": {"D": true, "E": false, "F": true}, "num": "893231", "dec": {"D": 15, "E": 0, "F": 3, "night": 9, "day": 9, "total": 18, "days": 18}, "jan": {"D": 19, "E": 0, "F": 0, "night": 10, "day": 9, "total": 19, "days": 19}}];
+const SK = ['D','E','F'];
+const NAME = {D:'Driving', E:'Equipment Operation', F:'Team Leader'};
+const COL  = {D:'#2563eb', E:'#0d9488', F:'#d97706'};
+const MONTHS = 2;
+const SLOTS_PER_DAY = {D:6, E:4, F:2};
+
+DATA.forEach(p=>{
+  p.tot = {D:p.dec.D+p.jan.D, E:p.dec.E+p.jan.E, F:p.dec.F+p.jan.F};
+  p.total = p.dec.total + p.jan.total;
+  p.night = p.dec.night + p.jan.night;
+  p.day   = p.dec.day + p.jan.day;
+  p.days  = p.dec.days + p.jan.days;
+});
+
+const maxTotal = Math.max(...DATA.map(p=>p.total));
+
+/* ---------- KPI ---------- */
+const certCount = {D:0,E:0,F:0};
+DATA.forEach(p=>SK.forEach(s=>{ if(p.cert[s]) certCount[s]++; }));
+const totalShifts = DATA.reduce((a,p)=>a+p.total,0);
+const totalNight  = DATA.reduce((a,p)=>a+p.night,0);
+const avgMonth    = (totalShifts / DATA.length / MONTHS);
+
+document.getElementById('kpis').innerHTML = [
+  ['Staff in pool', DATA.length, 'everyone holds 2 or 3 skills'],
+  ['Assignments', totalShifts, 'across 62 days and 12 posts'],
+  ['Avg duty days', avgMonth.toFixed(1), 'per staff, per month'],
+  ['Night shifts', totalNight, Math.round(totalNight/totalShifts*100)+'% of all duty']
+].map(([l,v,n])=>`<div class="kpi"><div class="lab">${l}</div>
+   <div class="val">${v}</div><div class="note">${n}</div></div>`).join('');
+
+/* ---------- monthly load ---------- */
+document.getElementById('load').innerHTML = DATA.slice()
+  .sort((a,b)=>b.total-a.total || a.name.localeCompare(b.name))
+  .map(p=>{
+    const w = v => (v / maxTotal * 100);
+    return `<div class="row">
+      <div class="who">${p.name}<span>${p.id}</span></div>
+      <div class="track">
+        <div class="seg dec" style="width:${w(p.dec.total)}%" title="Dec: ${p.dec.total} days"></div>
+        <div class="seg jan" style="width:${w(p.jan.total)}%" title="Jan: ${p.jan.total} days"></div>
+      </div>
+      <div class="tot">${p.dec.total} + ${p.jan.total}</div>
+    </div>`;
+  }).join('');
+
+/* ---------- heatmap ---------- */
+const maxBy = {};
+SK.forEach(s=>{ maxBy[s] = Math.max(...DATA.filter(p=>p.cert[s]).map(p=>p.tot[s])); });
+
+let hm = '<thead><tr><th class="n">Staff</th>' +
+  SK.map(s=>`<th>${NAME[s]}<br><span style="font-weight:400">${certCount[s]} certified</span></th>`).join('') +
+  '</tr></thead><tbody>';
+
+DATA.slice().sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name)).forEach(p=>{
+  hm += `<tr><td class="n">${p.name}<span>${p.id}</span></td>`;
+  SK.forEach(s=>{
+    if(!p.cert[s]){ hm += `<td class="c na">—</td>`; return; }
+    const v = p.tot[s], r = v / maxBy[s];
+    const alpha = 0.10 + 0.80 * r;
+    const light = r < 0.55;
+    hm += `<td class="c" style="background:${hexA(COL[s],alpha)};color:${light?'#1f2937':'#fff'}"
+            title="${p.name} · ${NAME[s]}: ${v} shifts">${v}</td>`;
+  });
+  hm += '</tr>';
+});
+hm += '</tbody>';
+document.getElementById('hm').innerHTML = hm;
+
+document.getElementById('hmlegend').innerHTML =
+  SK.map(s=>`<span><i style="background:${COL[s]}"></i>${NAME[s]} — busiest ${maxBy[s]} shifts</span>`).join('');
+
+function hexA(hex,a){
+  const n = parseInt(hex.slice(1),16);
+  return `rgba(${n>>16&255},${n>>8&255},${n&255},${a.toFixed(2)})`;
+}
+
+/* ---------- capacity ---------- */
+document.getElementById('caps').innerHTML = SK.map(s=>{
+  const slots = SLOTS_PER_DAY[s] * 31;            // per month
+  const per   = slots / certCount[s];
+  const used  = DATA.filter(p=>p.cert[s]).reduce((a,p)=>a+p.tot[s],0);
+  const cap   = slots * MONTHS;
+  return `<div class="cap">
+    <div class="t"><span class="dot" style="background:${COL[s]}"></span>${NAME[s]}</div>
+    <div class="big">${per.toFixed(1)} <span style="font-size:12px;font-weight:400;color:#6b7280">shifts / person / month</span></div>
+    <div class="small">${certCount[s]} certified · ${slots} slots per month · ${used} of ${cap} filled</div>
+    <div class="meter"><i style="width:${(used/cap*100).toFixed(1)}%;background:${COL[s]}"></i></div>
+  </div>`;
+}).join('');
+
+/* ---------- findings ---------- */
+const F = [];
+const bySkill = s => DATA.filter(p=>p.cert[s]).slice().sort((a,b)=>b.tot[s]-a.tot[s]);
+
+// scarcity of team leader
+const tlSlots = SLOTS_PER_DAY.F*31*MONTHS;
+F.push(['warn',
+  `<b>Team Leader is the scarcest skill to practise.</b> ${certCount.F} staff are certified but the roster offers only
+   ${SLOTS_PER_DAY.F*31} TL slots a month — about <b>${(SLOTS_PER_DAY.F*31/certCount.F).toFixed(1)} shifts each</b>.
+   Most TL-certified staff therefore sit well below their driving volume, and the skill fades from disuse rather than from any lack of ability.`]);
+
+// under-used certifications
+const under = [];
+DATA.forEach(p=>SK.forEach(s=>{
+  if(p.cert[s] && p.tot[s] <= 3 && maxBy[s] >= 10) under.push(`${p.name} (${p.id}) ${NAME[s]} ${p.tot[s]}`);
+}));
+if(under.length) F.push(['bad',
+  `<b>Certified but barely deployed — highest decay risk:</b> ${under.join(' · ')}.
+   These staff hold the ticket yet have logged almost no shifts in it over two months.`]);
+
+// overloaded dominant skill
+const dominant = DATA.map(p=>{
+  const c = SK.filter(s=>p.cert[s]);
+  const top = c.reduce((a,b)=>p.tot[a]>=p.tot[b]?a:b);
+  return {p, top, share: p.tot[top]/p.total};
+});
+const narrow = dominant.filter(d=>d.share >= 0.85).map(d=>`${d.p.name} (${d.p.id}) ${Math.round(d.share*100)}% ${NAME[d.top]}`);
+if(narrow.length) F.push(['warn',
+  `<b>Narrowly specialised:</b> ${narrow.join(' · ')}. Over 85% of their duty is one skill, so their secondary certifications are going unpractised.`]);
+
+// balance
+const days = DATA.map(p=>p.days);
+F.push(['good',
+  `<b>Workload is evenly spread.</b> Duty days range ${Math.min(...days)}–${Math.max(...days)} across the two months
+   (${(totalShifts/DATA.length).toFixed(1)} average), and night shifts stay between
+   ${Math.min(...DATA.map(p=>p.night))} and ${Math.max(...DATA.map(p=>p.night))} per person. No one is carrying a disproportionate load.`]);
+
+// strongest overall
+const richest = DATA.slice().sort((a,b)=>b.tot.D+b.tot.E+b.tot.F - (a.tot.D+a.tot.E+a.tot.F));
+F.push(['',
+  `<b>Most versatile in practice:</b> ${richest[0].name} (${richest[0].id}) has worked all certified skills —
+   ${SK.filter(s=>richest[0].cert[s]).map(s=>`${NAME[s]} ${richest[0].tot[s]}`).join(', ')}.
+   Widest single-skill exposure is ${bySkill('D')[0].name} (${bySkill('D')[0].tot.D} driving shifts) and
+   ${bySkill('E')[0].name} (${bySkill('E')[0].tot.E} equipment shifts).`]);
+
+document.getElementById('find').innerHTML = F.map(([c,t])=>`<li class="${c}">${t}</li>`).join('');
+
+/* ---------- detail table ---------- */
+let t = `<thead><tr>
+  <th>Staff</th><th>ID</th><th>Certified</th>
+  <th>Dec</th><th>Jan</th><th>Total</th><th>Day</th><th>Night</th>
+  <th>Driving</th><th>Equipment</th><th>Team Leader</th><th>Dominant</th>
+</tr></thead><tbody>`;
+
+DATA.slice().sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name)).forEach(p=>{
+  const cert = SK.filter(s=>p.cert[s]);
+  const dom  = cert.reduce((a,b)=>p.tot[a]>=p.tot[b]?a:b);
+  const cell = s => p.cert[s]
+      ? `<span class="bar-mini" style="width:${Math.max(2,p.tot[s]/maxBy[s]*26)}px;background:${COL[s]}"></span> ${p.tot[s]}`
+      : `<span style="color:#c0c5cd">—</span>`;
+  t += `<tr>
+    <td>${p.name}</td><td>${p.id}</td>
+    <td>${cert.map(s=>`<span class="pill p-${s}">${s}</span>`).join(' ')}</td>
+    <td>${p.dec.total}</td><td>${p.jan.total}</td><td><b>${p.total}</b></td>
+    <td>${p.day}</td><td>${p.night}</td>
+    <td>${cell('D')}</td><td>${cell('E')}</td><td>${cell('F')}</td>
+    <td><span class="pill p-${dom}">${NAME[dom]}</span></td>
+  </tr>`;
+});
+t += '</tbody>';
+document.getElementById('dt').innerHTML = t;
+</script>
+</body>
+</html>
